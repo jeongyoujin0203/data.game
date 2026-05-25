@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>디지털 감옥 탈출</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+KR:wght@300;400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a0e;
+    --panel: #0a1520;
+    --border: #0ff;
+    --accent: #0ff;
+    --accent2: #f0f;
+    --accent3: #0f0;
+    --text: #c8e8ff;
+    --dim: #4a7a9b;
+    --warn: #ff6b35;
+    --success: #00ff88;
+    --error: #ff3355;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* ── 배경 격자 ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,255,255,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,255,.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  /* ── 스캔라인 ── */
+  body::after {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,0,0,.15) 2px, rgba(0,0,0,.15) 4px
+    );
+    pointer-events: none;
+  }
+
+  /* ── 메인 래퍼 ── */
+  #app {
+    position: relative; z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 20px;
+    min-height: 100vh;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+
+  /* ── 상단 HUD ── */
+  #hud {
+    display: flex; align-items: center; justify-content: space-between;
+    border: 1px solid var(--border);
+    padding: 10px 20px;
+    background: rgba(0,255,255,.03);
+    font-family: 'Orbitron', monospace;
+    font-size: .75rem;
+    letter-spacing: .1em;
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+  }
+
+  #hud .title { color: var(--accent); font-size: 1rem; font-weight: 900; text-shadow: 0 0 16px var(--accent); }
+  #hud .stage-info { color: var(--accent2); }
+  #hud .hint-count { color: var(--accent3); }
+
+  /* ── 진행 바 ── */
+  #progress-bar {
+    height: 4px;
+    background: rgba(0,255,255,.1);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  #progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .6s ease;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* ── 메인 패널 ── */
+  #main-panel {
+    flex: 1;
+    border: 1px solid rgba(0,255,255,.3);
+    background: var(--panel);
+    padding: 32px;
+    position: relative;
+    clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 30px 100%, 0 calc(100% - 30px));
+  }
+
+  #main-panel::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+    animation: scanline 3s linear infinite;
+  }
+
+  @keyframes scanline {
+    0% { opacity: 1; }
+    50% { opacity: .4; }
+    100% { opacity: 1; }
+  }
+
+  /* ── 화면 섹션 ── */
+  .screen { display: none; animation: fadeIn .5s ease; }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── 타이틀 화면 ── */
+  #screen-title {
+    text-align: center;
+    padding: 20px 0;
+  }
+
+  .glitch {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.8rem;
+    font-weight: 900;
+    color: var(--accent);
+    text-shadow: 0 0 20px var(--accent), 0 0 40px var(--accent);
+    position: relative;
+    animation: glitch 4s infinite;
+  }
+
+  @keyframes glitch {
+    0%,90%,100% { text-shadow: 0 0 20px var(--accent), 0 0 40px var(--accent); }
+    92% { text-shadow: -3px 0 var(--accent2), 3px 0 var(--accent3); transform: skewX(-2deg); }
+    94% { text-shadow: 3px 0 var(--accent2), -3px 0 var(--accent3); transform: skewX(2deg); }
+    96% { text-shadow: 0 0 20px var(--accent); transform: skewX(0); }
+  }
+
+  .story-box {
+    margin: 24px auto;
+    max-width: 600px;
+    border: 1px solid var(--dim);
+    padding: 20px 24px;
+    background: rgba(0,0,0,.4);
+    font-size: .95rem;
+    line-height: 1.8;
+    color: #a0c8e0;
+    text-align: left;
+    position: relative;
+  }
+  .story-box::before {
+    content: '> SYSTEM LOG';
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .7rem;
+    color: var(--accent3);
+    position: absolute; top: -10px; left: 12px;
+    background: var(--panel); padding: 0 6px;
+  }
+
+  /* ── 버튼 ── */
+  .btn {
+    display: inline-block;
+    font-family: 'Orbitron', monospace;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .15em;
+    padding: 12px 28px;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+    transition: all .2s;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    text-transform: uppercase;
+  }
+  .btn:hover {
+    background: var(--accent);
+    color: var(--bg);
+    box-shadow: 0 0 20px var(--accent);
+  }
+  .btn.accent2 { border-color: var(--accent2); color: var(--accent2); }
+  .btn.accent2:hover { background: var(--accent2); color: var(--bg); box-shadow: 0 0 20px var(--accent2); }
+  .btn.green { border-color: var(--accent3); color: var(--accent3); }
+  .btn.green:hover { background: var(--accent3); color: var(--bg); box-shadow: 0 0 20px var(--accent3); }
+  .btn:disabled { opacity: .3; cursor: not-allowed; }
+
+  /* ── 스테이지 헤더 ── */
+  .stage-header {
+    display: flex; align-items: flex-start; gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(0,255,255,.15);
+  }
+  .stage-number {
+    font-family: 'Orbitron', monospace;
+    font-size: 3rem;
+    font-weight: 900;
+    color: rgba(0,255,255,.12);
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .stage-title-block { flex: 1; }
+  .stage-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .7rem;
+    color: var(--accent2);
+    letter-spacing: .2em;
+    margin-bottom: 4px;
+  }
+  .stage-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-shadow: 0 0 10px rgba(0,255,255,.5);
+  }
+  .stage-desc {
+    font-size: .9rem;
+    color: #80b0c8;
+    margin-top: 6px;
+    line-height: 1.6;
+  }
+
+  /* ── 탐색 구역 (클릭형) ── */
+  .explore-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+  }
+
+  .explore-item {
+    border: 1px solid rgba(0,255,255,.2);
+    background: rgba(0,0,0,.3);
+    padding: 16px;
+    cursor: pointer;
+    transition: all .2s;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .explore-item:hover {
+    border-color: var(--accent);
+    background: rgba(0,255,255,.06);
+    box-shadow: inset 0 0 20px rgba(0,255,255,.05);
+  }
+  .explore-item.found {
+    border-color: var(--accent3);
+    background: rgba(0,255,0,.05);
+  }
+  .explore-item .item-icon { font-size: 2rem; margin-bottom: 8px; }
+  .explore-item .item-name { font-size: .8rem; color: var(--dim); font-family: 'Share Tech Mono', monospace; }
+  .explore-item.found .item-name { color: var(--accent3); }
+
+  /* ── 퍼즐 영역 ── */
+  .puzzle-box {
+    border: 1px solid rgba(255,0,255,.3);
+    background: rgba(255,0,255,.03);
+    padding: 20px 24px;
+    margin: 16px 0;
+    position: relative;
+  }
+  .puzzle-box::before {
+    content: '> PUZZLE';
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .65rem;
+    color: var(--accent2);
+    position: absolute; top: -9px; left: 12px;
+    background: var(--panel); padding: 0 6px;
+    letter-spacing: .15em;
+  }
+
+  .puzzle-question {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: #d0e8ff;
+    margin-bottom: 16px;
+  }
+
+  /* ── 객관식 ── */
+  .choices { display: flex; flex-direction: column; gap: 8px; }
+  .choice-btn {
+    background: rgba(0,0,0,.4);
+    border: 1px solid rgba(0,255,255,.15);
+    color: var(--text);
+    padding: 10px 16px;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: .9rem;
+    transition: all .2s;
+    border-radius: 2px;
+  }
+  .choice-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,255,255,.05); }
+  .choice-btn.correct { border-color: var(--success); color: var(--success); background: rgba(0,255,136,.08); }
+  .choice-btn.wrong { border-color: var(--error); color: var(--error); background: rgba(255,51,85,.08); animation: shake .3s; }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  /* ── 입력형 ── */
+  .input-row {
+    display: flex; gap: 10px; align-items: center;
+    margin-top: 8px;
+  }
+  .code-input {
+    flex: 1;
+    background: rgba(0,0,0,.6);
+    border: 1px solid rgba(0,255,255,.3);
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.1rem;
+    padding: 10px 14px;
+    letter-spacing: .2em;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .code-input:focus { border-color: var(--accent); box-shadow: 0 0 12px rgba(0,255,255,.2); }
+  .code-input.error { border-color: var(--error); animation: shake .3s; }
+  .code-input.success { border-color: var(--success); }
+
+  /* ── 팝업 (아이템 정보 / 힌트) ── */
+  #overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,.75);
+    backdrop-filter: blur(4px);
+    align-items: center; justify-content: center;
+  }
+  #overlay.open { display: flex; }
+
+  .popup {
+    width: min(520px, 90vw);
+    border: 1px solid var(--accent);
+    background: #060d14;
+    padding: 28px;
+    position: relative;
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+    animation: fadeIn .3s ease;
+  }
+  .popup .popup-title {
+    font-family: 'Orbitron', monospace;
+    font-size: .9rem;
+    color: var(--accent);
+    letter-spacing: .15em;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(0,255,255,.15);
+  }
+  .popup .popup-body {
+    font-size: .9rem;
+    line-height: 1.8;
+    color: #a0c8e0;
+  }
+  .popup .close-btn {
+    position: absolute; top: 12px; right: 16px;
+    background: none; border: none; color: var(--dim);
+    font-size: 1.2rem; cursor: pointer;
+  }
+  .popup .close-btn:hover { color: var(--accent); }
+
+  /* ── 피드백 메시지 ── */
+  .feedback {
+    margin-top: 12px;
+    padding: 10px 14px;
+    font-size: .85rem;
+    font-family: 'Share Tech Mono', monospace;
+    display: none;
+    border-radius: 2px;
+  }
+  .feedback.show { display: block; animation: fadeIn .3s; }
+  .feedback.ok { background: rgba(0,255,136,.08); border: 1px solid var(--success); color: var(--success); }
+  .feedback.err { background: rgba(255,51,85,.08); border: 1px solid var(--error); color: var(--error); }
+
+  /* ── 하단 액션 바 ── */
+  #action-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
+  }
+
+  /* ── 클리어 화면 ── */
+  .clear-header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .clear-icon { font-size: 3.5rem; margin-bottom: 8px; }
+  .clear-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.4rem;
+    color: var(--success);
+    text-shadow: 0 0 20px var(--success);
+    letter-spacing: .1em;
+  }
+
+  /* ── 최종 클리어 ── */
+  #screen-end { text-align: center; padding: 10px 0; }
+  .end-glitch {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: var(--success);
+    text-shadow: 0 0 30px var(--success), 0 0 60px rgba(0,255,136,.4);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.7; } }
+
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 12px; margin: 24px auto; max-width: 500px;
+  }
+  .stat-card {
+    border: 1px solid rgba(0,255,255,.2);
+    padding: 14px;
+    background: rgba(0,0,0,.3);
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.6rem;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .stat-lbl { font-size: .75rem; color: var(--dim); margin-top: 4px; font-family: 'Share Tech Mono', monospace; }
+
+  /* ── 힌트 카운터 뱃지 ── */
+  .badge {
+    display: inline-block;
+    background: var(--accent3);
+    color: var(--bg);
+    font-family: 'Orbitron', monospace;
+    font-size: .65rem;
+    font-weight: 700;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    text-align: center; line-height: 18px;
+    margin-left: 6px;
+  }
+
+  /* ── 타이핑 효과 ── */
+  .typewriter { overflow: hidden; white-space: nowrap; animation: typing 1.2s steps(40) forwards; }
+  @keyframes typing { from { max-width: 0; } to { max-width: 100%; } }
+
+  /* ── 이진수 디스플레이 ── */
+  .binary-display {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .85rem;
+    color: var(--accent3);
+    letter-spacing: .08em;
+    background: rgba(0,255,0,.04);
+    border: 1px solid rgba(0,255,0,.15);
+    padding: 12px 16px;
+    margin: 10px 0;
+    word-break: break-all;
+    line-height: 1.8;
+  }
+
+  .highlight { color: var(--accent); font-weight: 700; }
+  .highlight2 { color: var(--accent2); font-weight: 700; }
+  .highlight3 { color: var(--accent3); font-weight: 700; }
+
+  /* ── 탐색 로그 ── */
+  #explore-log {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: rgba(0,0,0,.4);
+    border-left: 2px solid var(--dim);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .78rem;
+    color: #5a8a9b;
+    min-height: 40px;
+    max-height: 80px;
+    overflow-y: auto;
+  }
+  #explore-log .log-line { margin-bottom: 4px; }
+  #explore-log .log-line span { color: var(--accent3); }
+
+  /* ── 소리 파형 시각화 ── */
+  .waveform {
+    display: flex; align-items: flex-end;
+    gap: 4px;
+    height: 60px;
+    padding: 0 4px;
+    background: rgba(0,0,0,.3);
+    border: 1px solid rgba(0,255,255,.1);
+    margin: 10px 0;
+  }
+  .wave-bar {
+    flex: 1;
+    background: var(--accent);
+    opacity: .6;
+    border-radius: 2px 2px 0 0;
+    animation: wave 1.5s ease-in-out infinite;
+  }
+  @keyframes wave {
+    0%,100% { opacity: .4; }
+    50% { opacity: 1; }
+  }
+
+  /* ── 체크박스 리스트 ── */
+  .check-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+  .check-item {
+    display: flex; align-items: center; gap: 10px;
+    font-size: .9rem; color: #a0c8e0;
+  }
+  .check-item.done { color: var(--accent3); text-decoration: line-through; opacity: .7; }
+  .check-icon { flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HUD -->
+  <div id="hud">
+    <span class="title">⬡ DIGITAL PRISON</span>
+    <span class="stage-info" id="hud-stage">STAGE 0 / 5</span>
+    <span class="hint-count" id="hud-hint">HINTS: <span id="hint-remain">5</span></span>
+  </div>
+
+  <!-- 진행 바 -->
+  <div id="progress-bar"><div id="progress-fill" style="width:0%"></div></div>
+
+  <!-- 메인 패널 -->
+  <div id="main-panel">
+
+    <!-- ① 타이틀 -->
+    <div id="screen-title" class="screen active">
+      <div class="glitch">DIGITAL PRISON</div>
+      <p style="font-family:'Share Tech Mono';font-size:.75rem;color:var(--accent2);letter-spacing:.2em;margin-top:8px;">디지털 감옥 탈출</p>
+      <div class="story-box" style="margin-top:28px;">
+        2045년. 천재 해커 <span class="highlight">BYTE</span>는 악당 조직의 서버에 침투하다<br>
+        실수로 자신이 <span class="highlight2">디지털 데이터로 변환</span>되어 컴퓨터 안에 갇혀버렸다.<br><br>
+        각 방은 서버의 <span class="highlight">보안 구역</span>으로,<br>
+        데이터의 비밀을 풀어야만 다음 구역으로 이동할 수 있다.<br><br>
+        <span class="highlight3">5개의 보안 구역</span>을 모두 통과하면 BYTE는 현실 세계로 돌아올 수 있다!
+      </div>
+      <div style="margin-top:12px;font-size:.8rem;color:var(--dim);font-family:'Share Tech Mono'">
+        💡 힌트는 총 5회 사용 가능합니다
+      </div>
+      <div style="text-align:center;margin-top:28px;">
+        <button class="btn" onclick="startGame()">▶ START MISSION</button>
+      </div>
+    </div>
+
+    <!-- ② 스테이지 1 : 아날로그 vs 디지털 (탐색형) -->
+    <div id="screen-s1" class="screen">
+      <div class="stage-header">
+        <div class="stage-number">01</div>
+        <div class="stage-title-block">
+          <div class="stage-label">SECURITY ZONE 01</div>
+          <div class="stage-title">아날로그 vs 디지털</div>
+          <div class="stage-desc">서버 입구에 도착했다. 주변을 탐색해 보안 코드를 찾아라.</div>
+        </div>
+      </div>
+
+      <div class="explore-grid" id="s1-items">
+        <div class="explore-item" id="s1-i1" onclick="s1Inspect('i1')">
+          <div class="item-icon">📡</div>
+          <div class="item-name">신호 수신기</div>
+        </div>
+        <div class="explore-item" id="s1-i2" onclick="s1Inspect('i2')">
+          <div class="item-icon">💾</div>
+          <div class="item-name">데이터 저장소</div>
+        </div>
+        <div class="explore-item" id="s1-i3" onclick="s1Inspect('i3')">
+          <div class="item-icon">📊</div>
+          <div class="item-name">데이터 그래프</div>
+        </div>
+        <div class="explore-item" id="s1-i4" onclick="s1Inspect('i4')">
+          <div class="item-icon">🔒</div>
+          <div class="item-name">보안 패널</div>
+        </div>
+      </div>
+
+      <div id="explore-log">
+        <div class="log-line"><span>SYS &gt;</span> 구역을 탐색하려면 오브젝트를 클릭하세요.</div>
+      </div>
+
+      <div class="puzzle-box" style="margin-top:20px;">
+        <p class="puzzle-question">🔐 탐색을 통해 알아낸 정보를 바탕으로, 아래 질문에 답하여 보안 코드를 입력하라.<br><br>
+        아날로그 데이터를 디지털 데이터로 변환하면 얻을 수 있는 장점이 <span class="highlight2">아닌</span> 것은?</p>
+        <div class="choices" id="s1-choices">
+          <button class="choice-btn" onclick="s1Answer(0)">① 쉽고 빠르게 검색하여 활용할 수 있다.</button>
+          <button class="choice-btn" onclick="s1Answer(1)">② 복사, 공유, 전송 등이 쉽고 여러 사람이 동시에 작업할 수 있다.</button>
+          <button class="choice-btn" onclick="s1Answer(2)">③ 연속적인 값을 그대로 보존하여 더 정밀하게 표현할 수 있다.</button>
+          <button class="choice-btn" onclick="s1Answer(3)">④ 삭제된 데이터를 복구할 수 있고, 암호화로 데이터를 보호할 수 있다.</button>
+        </div>
+        <div class="feedback" id="s1-fb"></div>
+      </div>
+    </div>
+
+    <!-- ③ 스테이지 2 : 이진수 & ASCII (텍스트 퍼즐) -->
+    <div id="screen-s2" class="screen">
+      <div class="stage-header">
+        <div class="stage-number">02</div>
+        <div class="stage-title-block">
+          <div class="stage-label">SECURITY ZONE 02</div>
+          <div class="stage-title">이진수 & 문자 코드</div>
+          <div class="stage-desc">암호화된 문자 코드 시스템이다. 두 퍼즐을 모두 풀어야 문이 열린다.</div>
+        </div>
+      </div>
+
+      <!-- 퍼즐 2-1 -->
+      <div class="puzzle-box">
+        <p class="puzzle-question">🔐 <strong>[퍼즐 2-1]</strong> 다음 이진수를 십진수로 변환하면?<br>
+        <div class="binary-display">0 1 0 0 0 0 0 1</div>
+        <span style="font-size:.8rem;color:var(--dim)">힌트: 이진수는 오른쪽부터 2⁰, 2¹, 2²... 자리값을 가진다.</span></p>
+        <div class="input-row">
+          <input class="code-input" id="s2-in1" maxlength="4" placeholder="답 입력" onkeydown="if(event.key==='Enter')s2Check1()">
+          <button class="btn" onclick="s2Check1()">CONFIRM</button>
+        </div>
+        <div class="feedback" id="s2-fb1"></div>
+      </div>
+
+      <!-- 퍼즐 2-2 -->
+      <div class="puzzle-box" id="s2-p2" style="opacity:.4;pointer-events:none;">
+        <p class="puzzle-question">🔐 <strong>[퍼즐 2-2]</strong> ASCII 코드에 대한 설명 중 옳은 것을 고르면?</p>
+        <div class="choices" id="s2-choices">
+          <button class="choice-btn" onclick="s2Answer(0)">① 유니코드보다 더 많은 문자를 표현할 수 있다.</button>
+          <button class="choice-btn" onclick="s2Answer(1)">② 7비트로 구성되어 총 128개의 문자 데이터를 나타낼 수 있다.</button>
+          <button class="choice-btn" onclick="s2Answer(2)">③ 전 세계 모든 언어를 지원하도록 처음부터 설계되었다.</button>
+          <button class="choice-btn" onclick="s2Answer(3)">④ 8비트로 구성되어 총 256개의 문자 데이터를 나타낼 수 있다.</button>
+        </div>
+        <div class="feedback" id="s2-fb2"></div>
+      </div>
+    </div>
+
+    <!-- ④ 스테이지 3 : 이미지 데이터 (탐색형) -->
+    <div id="screen-s3" class="screen">
+      <div class="stage-header">
+        <div class="stage-number">03</div>
+        <div class="stage-title-block">
+          <div class="stage-label">SECURITY ZONE 03</div>
+          <div class="stage-title">이미지 데이터</div>
+          <div class="stage-desc">이미지 처리 서버에 진입했다. 비트맵과 벡터의 비밀을 밝혀라.</div>
+        </div>
+      </div>
+
+      <div class="explore-grid" id="s3-items">
+        <div class="explore-item" id="s3-i1" onclick="s3Inspect('i1')">
+          <div class="item-icon">🖼️</div>
+          <div class="item-name">비트맵 파일</div>
+        </div>
+        <div class="explore-item" id="s3-i2" onclick="s3Inspect('i2')">
+          <div class="item-icon">📐</div>
+          <div class="item-name">벡터 파일</div>
+        </div>
+        <div class="explore-item" id="s3-i3" onclick="s3Inspect('i3')">
+          <div class="item-icon">🔬</div>
+          <div class="item-name">픽셀 분석기</div>
+        </div>
+        <div class="explore-item" id="s3-i4" onclick="s3Inspect('i4')">
+          <div class="item-icon">📁</div>
+          <div class="item-name">파일 확장자 목록</div>
+        </div>
+      </div>
+
+      <div id="explore-log-s3">
+        <div class="log-line" style="font-family:'Share Tech Mono';font-size:.78rem;color:#5a8a9b;padding:12px 16px;background:rgba(0,0,0,.4);border-left:2px solid var(--dim)">
+          <span style="color:var(--accent3)">SYS &gt;</span> 구역을 탐색하려면 오브젝트를 클릭하세요.
+        </div>
+      </div>
+
+      <div class="puzzle-box" style="margin-top:20px;">
+        <p class="puzzle-question">🔐 비트맵 방식에 대한 설명으로 <span class="highlight2">옳지 않은</span> 것은?</p>
+        <div class="choices" id="s3-choices">
+          <button class="choice-btn" onclick="s3Answer(0)">① 이미지를 픽셀이라는 작은 점으로 표현한다.</button>
+          <button class="choice-btn" onclick="s3Answer(1)">② 확대하면 계단(aliasing) 현상이 발생한다.</button>
+          <button class="choice-btn" onclick="s3Answer(2)">③ 확대해도 이미지가 변형되지 않는다.</button>
+          <button class="choice-btn" onclick="s3Answer(3)">④ jpg, png, bmp, gif 등의 확장자로 저장된다.</button>
+        </div>
+        <div class="feedback" id="s3-fb"></div>
+      </div>
+    </div>
+
+    <!-- ⑤ 스테이지 4 : 소리 데이터 (텍스트 퍼즐) -->
+    <div id="screen-s4" class="screen">
+      <div class="stage-header">
+        <div class="stage-number">04</div>
+        <div class="stage-title-block">
+          <div class="stage-label">SECURITY ZONE 04</div>
+          <div class="stage-title">소리 데이터</div>
+          <div class="stage-desc">오디오 처리 모듈이다. 소리의 디지털 변환 과정을 해독하라.</div>
+        </div>
+      </div>
+
+      <div class="waveform" id="waveform">
+      </div>
+
+      <!-- 퍼즐 4-1 -->
+      <div class="puzzle-box">
+        <p class="puzzle-question">🔐 <strong>[퍼즐 4-1]</strong> 소리를 디지털 데이터로 변환하는 3단계를 순서대로 고르시오.</p>
+        <div class="choices" id="s4-choices1">
+          <button class="choice-btn" onclick="s4Answer1(0)">① 부호화 → 양자화 → 표본화</button>
+          <button class="choice-btn" onclick="s4Answer1(1)">② 표본화 → 양자화 → 부호화</button>
+          <button class="choice-btn" onclick="s4Answer1(2)">③ 양자화 → 표본화 → 부호화</button>
+          <button class="choice-btn" onclick="s4Answer1(3)">④ 표본화 → 부호화 → 양자화</button>
+        </div>
+        <div class="feedback" id="s4-fb1"></div>
+      </div>
+
+      <!-- 퍼즐 4-2 -->
+      <div class="puzzle-box" id="s4-p2" style="opacity:.4;pointer-events:none;">
+        <p class="puzzle-question">🔐 <strong>[퍼즐 4-2]</strong> 다음 설명이 가리키는 단계의 이름을 입력하라.<br><br>
+        <em style="color:#80b0c8">"일정한 간격으로 소리의 크기를 추출하는 과정으로, 측정 간격이 짧을수록 음질이 향상된다."</em></p>
+        <div class="input-row">
+          <input class="code-input" id="s4-in2" maxlength="5" placeholder="단계 이름 입력" onkeydown="if(event.key==='Enter')s4Check2()">
+          <button class="btn" onclick="s4Check2()">CONFIRM</button>
+        </div>
+        <div class="feedback" id="s4-fb2"></div>
+      </div>
+    </div>
+
+    <!-- ⑥ 스테이지 5 : 동영상 데이터 (혼합) -->
+    <div id="screen-s5" class="screen">
+      <div class="stage-header">
+        <div class="stage-number">05</div>
+        <div class="stage-title-block">
+          <div class="stage-label">FINAL SECURITY ZONE</div>
+          <div class="stage-title">동영상 데이터</div>
+          <div class="stage-desc">마지막 관문이다. 동영상의 비밀을 모두 해독하면 BYTE는 자유롭다!</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;" id="frame-strip">
+        <div style="background:rgba(0,255,255,.06);border:1px solid rgba(0,255,255,.2);padding:10px 14px;font-size:1.5rem;border-radius:2px;">🐱</div>
+        <div style="background:rgba(0,255,255,.06);border:1px solid rgba(0,255,255,.2);padding:10px 14px;font-size:1.5rem;border-radius:2px;">🐱</div>
+        <div style="background:rgba(0,255,255,.06);border:1px solid rgba(0,255,255,.2);padding:10px 14px;font-size:1.5rem;border-radius:2px;">🙀</div>
+        <div style="background:rgba(0,255,255,.06);border:1px solid rgba(0,255,255,.2);padding:10px 14px;font-size:1.5rem;border-radius:2px;">😺</div>
+        <div style="background:rgba(0,255,255,.06);border:1px solid rgba(0,255,255,.2);padding:10px 14px;font-size:1.5rem;border-radius:2px;">😸</div>
+        <span style="align-self:center;font-size:.7rem;font-family:'Share Tech Mono';color:var(--dim)">← 프레임 스트립</span>
+      </div>
+
+      <!-- 퍼즐 5-1 -->
+      <div class="puzzle-box">
+        <p class="puzzle-question">🔐 <strong>[퍼즐 5-1]</strong> 동영상에 대한 설명으로 <span class="highlight2">옳지 않은</span> 것은?</p>
+        <div class="choices" id="s5-choices1">
+          <button class="choice-btn" onclick="s5Answer1(0)">① 연속된 여러 장의 이미지를 빠른 속도로 보여주어 움직이는 것처럼 보인다.</button>
+          <button class="choice-btn" onclick="s5Answer1(1)">② 잔상 효과는 이미지가 사라진 후에도 일정 시간 계속 남아 있는 듯한 착시 현상이다.</button>
+          <button class="choice-btn" onclick="s5Answer1(2)">③ 동영상 데이터는 이미지만으로 구성되어 다른 데이터보다 크기가 작다.</button>
+          <button class="choice-btn" onclick="s5Answer1(3)">④ 동영상을 구성하는 하나의 장면을 프레임이라고 한다.</button>
+        </div>
+        <div class="feedback" id="s5-fb1"></div>
+      </div>
+
+      <!-- 퍼즐 5-2 -->
+      <div class="puzzle-box" id="s5-p2" style="opacity:.4;pointer-events:none;">
+        <p class="puzzle-question">🔐 <strong>[퍼즐 5-2]</strong> 1초에 전송하는 프레임 수를 나타내는 단위를 입력하라.<br>
+        <span style="font-size:.8rem;color:var(--dim)">(영문 소문자 3자리, 예: xxx)</span></p>
+        <div class="input-row">
+          <input class="code-input" id="s5-in2" maxlength="3" placeholder="단위 입력" onkeydown="if(event.key==='Enter')s5Check2()">
+          <button class="btn" onclick="s5Check2()">CONFIRM</button>
+        </div>
+        <div class="feedback" id="s5-fb2"></div>
+      </div>
+    </div>
+
+    <!-- ⑦ 엔딩 화면 -->
+    <div id="screen-end" class="screen">
+      <div class="end-glitch">✦ ESCAPE COMPLETE ✦</div>
+      <p style="font-family:'Share Tech Mono';font-size:.75rem;color:var(--accent2);margin:8px 0 24px;letter-spacing:.2em;">BYTE HAS RETURNED TO REALITY</p>
+      <p style="color:#a0c8e0;font-size:.95rem;line-height:1.8;max-width:500px;margin:0 auto 24px;">
+        BYTE는 마지막 보안 코드를 해독하며 서버를 빠져나왔다.<br>
+        디지털 데이터의 모든 비밀을 꿰뚫은 그는,<br>
+        <span class="highlight">진정한 디지털 세계의 마스터</span>가 되었다.
+      </p>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-val" id="end-stages">5</div>
+          <div class="stat-lbl">ZONES CLEARED</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="end-hints">-</div>
+          <div class="stat-lbl">HINTS USED</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="end-tries">-</div>
+          <div class="stat-lbl">TOTAL TRIES</div>
+        </div>
+      </div>
+      <button class="btn green" onclick="resetGame()">↺ PLAY AGAIN</button>
+    </div>
+
+  </div><!-- /main-panel -->
+
+  <!-- 액션 바 -->
+  <div id="action-bar">
+    <div style="font-family:'Share Tech Mono';font-size:.75rem;color:var(--dim)" id="stage-status">대기 중</div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn accent2" id="hint-btn" onclick="showHint()" style="display:none;">
+        💡 HINT <span class="badge" id="hint-badge">5</span>
+      </button>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- 팝업 오버레이 -->
+<div id="overlay">
+  <div class="popup">
+    <button class="close-btn" onclick="closePopup()">✕</button>
+    <div class="popup-title" id="popup-title">INFO</div>
+    <div class="popup-body" id="popup-body"></div>
+  </div>
+</div>
+
+<script>
+// ── 게임 상태 ──
+const state = {
+  stage: 0,
+  hintsRemain: 5,
+  hintsUsed: 0,
+  totalTries: 0,
+  s1Found: { i1:false, i2:false, i3:false, i4:false },
+  s2p1Done: false,
+  s3Found: { i1:false, i2:false, i3:false, i4:false },
+  s4p1Done: false,
+  s5p1Done: false,
+};
+
+// ── 유틸 ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function updateHUD() {
+  document.getElementById('hud-stage').textContent = `STAGE ${state.stage} / 5`;
+  document.getElementById('hint-remain').textContent = state.hintsRemain;
+  document.getElementById('hint-badge').textContent = state.hintsRemain;
+  document.getElementById('progress-fill').style.width = (state.stage / 5 * 100) + '%';
+}
+
+function showFeedback(id, msg, ok) {
+  const el = document.getElementById(id);
+  el.textContent = (ok ? '✔ ' : '✘ ') + msg;
+  el.className = 'feedback show ' + (ok ? 'ok' : 'err');
+}
+
+function showPopup(title, body) {
+  document.getElementById('popup-title').textContent = title;
+  document.getElementById('popup-body').innerHTML = body;
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closePopup() {
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function addLog(logId, msg) {
+  const log = document.getElementById(logId);
+  if (!log) return;
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML = `<span>SYS &gt;</span> ${msg}`;
+  log.appendChild(line);
+  log.scrollTop = log.scrollHeight;
+}
+
+function nextStage() {
+  state.stage++;
+  updateHUD();
+  if (state.stage === 1) { showScreen('screen-s1'); document.getElementById('hint-btn').style.display='inline-block'; document.getElementById('stage-status').textContent = '구역 01 탐색 중...'; }
+  else if (state.stage === 2) { showScreen('screen-s2'); document.getElementById('stage-status').textContent = '구역 02 해독 중...'; }
+  else if (state.stage === 3) { showScreen('screen-s3'); document.getElementById('stage-status').textContent = '구역 03 분석 중...'; }
+  else if (state.stage === 4) { showScreen('screen-s4'); buildWaveform(); document.getElementById('stage-status').textContent = '구역 04 복호화 중...'; }
+  else if (state.stage === 5) { showScreen('screen-s5'); document.getElementById('stage-status').textContent = '최종 구역 침투 중...'; }
+  else { showEnding(); }
+}
+
+function showEnding() {
+  document.getElementById('end-hints').textContent = state.hintsUsed;
+  document.getElementById('end-tries').textContent = state.totalTries;
+  showScreen('screen-end');
+  document.getElementById('hint-btn').style.display = 'none';
+  document.getElementById('stage-status').textContent = '탈출 성공!';
+}
+
+// ── 시작 / 리셋 ──
+function startGame() {
+  state.stage = 0;
+  nextStage();
+}
+
+function resetGame() {
+  Object.assign(state, { stage:0, hintsRemain:5, hintsUsed:0, totalTries:0,
+    s1Found:{i1:false,i2:false,i3:false,i4:false},
+    s2p1Done:false,
+    s3Found:{i1:false,i2:false,i3:false,i4:false},
+    s4p1Done:false, s5p1Done:false });
+  // 선택지 초기화
+  document.querySelectorAll('.choice-btn').forEach(b => { b.className='choice-btn'; b.disabled=false; });
+  document.querySelectorAll('.feedback').forEach(f => { f.className='feedback'; });
+  document.querySelectorAll('.code-input').forEach(i => { i.value=''; i.className='code-input'; });
+  document.querySelectorAll('.explore-item').forEach(i => i.classList.remove('found'));
+  document.getElementById('s2-p2').style.cssText='opacity:.4;pointer-events:none;';
+  document.getElementById('s4-p2').style.cssText='opacity:.4;pointer-events:none;';
+  document.getElementById('s5-p2').style.cssText='opacity:.4;pointer-events:none;';
+  updateHUD();
+  showScreen('screen-title');
+  document.getElementById('hint-btn').style.display='none';
+  document.getElementById('stage-status').textContent='대기 중';
+}
+
+// ── 힌트 ──
+const hints = {
+  1: '디지털 데이터는 <strong>불연속적인 값</strong>으로 표현됩니다. 연속적인 값을 그대로 보존하는 것은 아날로그 데이터의 특성입니다.',
+  2: '이진수 01000001은 64+1 = <strong>65</strong>입니다. ASCII에서 \'A\'에 해당하는 값이기도 하죠. 또한 ASCII는 <strong>7비트</strong>로 구성됩니다.',
+  3: '확대해도 변형되지 않는 것은 <strong>벡터 방식</strong>의 특징입니다. 비트맵 방식과 혼동하지 마세요!',
+  4: '소리 디지털화 순서: <strong>표본화(Sampling) → 양자화(Quantization) → 부호화(Encoding)</strong>. 첫 단계는 일정 간격으로 크기를 추출하는 것입니다.',
+  5: '1초에 전송하는 프레임 수를 <strong>프레임 레이트(frame rate)</strong>라 하며, 줄여서 <strong>fps</strong>라고 씁니다.',
+};
+
+function showHint() {
+  if (state.hintsRemain <= 0) { showPopup('⚠ 힌트 소진', '사용 가능한 힌트가 없습니다.'); return; }
+  const h = hints[state.stage];
+  if (!h) return;
+  state.hintsRemain--;
+  state.hintsUsed++;
+  updateHUD();
+  showPopup(`💡 HINT — ZONE 0${state.stage}`, h);
+}
+
+// ── 스테이지 1 ──
+const s1Info = {
+  i1: { title:'📡 신호 수신기', body:'이 장치는 전파나 음파 같은 연속적인 신호를 감지합니다. 이런 신호가 바로 <strong>아날로그 데이터</strong>의 예시입니다. 시간에 따라 끊김 없이 변하는 값이죠.' },
+  i2: { title:'💾 데이터 저장소', body:'디지털 저장소에는 0과 1로 이루어진 <strong>이진 데이터</strong>만 저장됩니다. 덕분에 많은 양의 데이터를 안정적으로 저장하고, 암호화로 보호할 수도 있습니다.' },
+  i3: { title:'📊 데이터 그래프', body:'왼쪽 그래프(곡선)는 <strong>아날로그</strong>, 오른쪽 그래프(막대, 0과 1)는 <strong>디지털</strong> 데이터를 나타냅니다. 디지털은 불연속적인 값으로 표현됩니다.' },
+  i4: { title:'🔒 보안 패널 메모', body:'<em>디지털 데이터로 변환 시: 쉬운 검색·공유·복사 가능, 복구·암호화 가능, 다양한 형태로 변환 가능. 단, 원본 아날로그의 연속성은 손실될 수 있음.</em>' },
+};
+
+function s1Inspect(id) {
+  const info = s1Info[id];
+  state.s1Found[id] = true;
+  document.getElementById('s1-'+id).classList.add('found');
+  addLog('explore-log', `[${info.title}] 분석 완료.`);
+  showPopup(info.title, info.body);
+}
+
+function s1Answer(idx) {
+  state.totalTries++;
+  const btns = document.querySelectorAll('#s1-choices .choice-btn');
+  if (idx === 2) {
+    btns[idx].classList.add('correct');
+    btns.forEach(b => b.disabled = true);
+    showFeedback('s1-fb', '정답입니다! 연속성 보존은 아날로그의 특징입니다. 다음 구역으로 이동합니다...', true);
+    setTimeout(nextStage, 1800);
+  } else {
+    btns[idx].classList.add('wrong');
+    showFeedback('s1-fb', '틀렸습니다. 다시 생각해보세요.', false);
+    setTimeout(() => btns[idx].classList.remove('wrong'), 600);
+  }
+}
+
+// ── 스테이지 2 ──
+function s2Check1() {
+  state.totalTries++;
+  const inp = document.getElementById('s2-in1');
+  if (inp.value.trim() === '65') {
+    inp.className = 'code-input success';
+    showFeedback('s2-fb1', '정답! 01000001₂ = 64+1 = 65₁₀. 퍼즐 2-2가 해제됩니다.', true);
+    state.s2p1Done = true;
+    setTimeout(() => {
+      const p2 = document.getElementById('s2-p2');
+      p2.style.opacity = '1'; p2.style.pointerEvents = 'auto';
+    }, 800);
+  } else {
+    inp.className = 'code-input error';
+    showFeedback('s2-fb1', '오답입니다. 각 자리의 2의 거듭제곱을 다시 계산해보세요.', false);
+    setTimeout(() => inp.className = 'code-input', 600);
+  }
+}
+
+function s2Answer(idx) {
+  state.totalTries++;
+  const btns = document.querySelectorAll('#s2-choices .choice-btn');
+  if (idx === 1) {
+    btns[idx].classList.add('correct');
+    btns.forEach(b => b.disabled = true);
+    showFeedback('s2-fb2', '정답! ASCII는 7비트로 128(2⁷)개의 문자를 표현합니다. 다음 구역으로!', true);
+    setTimeout(nextStage, 1800);
+  } else {
+    btns[idx].classList.add('wrong');
+    showFeedback('s2-fb2', '틀렸습니다. 비트 수와 표현 가능한 문자 수를 다시 확인해보세요.', false);
+    setTimeout(() => btns[idx].classList.remove('wrong'), 600);
+  }
+}
+
+// ── 스테이지 3 ──
+const s3Info = {
+  i1: { title:'🖼️ 비트맵 파일', body:'비트맵은 이미지를 <strong>픽셀(pixel)</strong>이라는 작은 점으로 표현합니다. 픽셀 수가 많을수록 선명하지만 파일 크기도 커지고, 확대하면 <strong>계단(aliasing) 현상</strong>이 생깁니다.' },
+  i2: { title:'📐 벡터 파일', body:'벡터는 <strong>수학적 연산</strong>으로 이미지를 표현합니다. 확대해도 계단 현상이 없으며, 로고·아이콘 등에 주로 사용됩니다. ai, svg, pdf 등의 확장자를 사용합니다.' },
+  i3: { title:'🔬 픽셀 분석기', body:'픽셀 1개를 표현하는 데이터 용량이 클수록 더 많은 색상 표현이 가능합니다.<br>• 1비트 → 2가지 색<br>• 8비트 → 256가지 색<br>• 24비트 → 약 1,677만 가지 색 (트루컬러)' },
+  i4: { title:'📁 파일 확장자 목록', body:'<strong>비트맵:</strong> .jpg .png .bmp .gif<br><strong>벡터:</strong> .ai .svg .pdf<br><br>확장자는 파일 이름 끝에 오며 파일의 형식을 나타냅니다.' },
+};
+
+function s3Inspect(id) {
+  const info = s3Info[id];
+  state.s3Found[id] = true;
+  document.getElementById('s3-'+id).classList.add('found');
+  const logEl = document.getElementById('explore-log-s3').querySelector('.log-line');
+  if (logEl) {
+    const newLine = document.createElement('div');
+    newLine.className = 'log-line';
+    newLine.style.cssText = 'font-family:Share Tech Mono;font-size:.78rem;color:#5a8a9b;margin-top:4px;';
+    newLine.innerHTML = `<span style="color:var(--accent3)">SYS &gt;</span> [${info.title}] 분석 완료.`;
+    document.getElementById('explore-log-s3').appendChild(newLine);
+  }
+  showPopup(info.title, info.body);
+}
+
+function s3Answer(idx) {
+  state.totalTries++;
+  const btns = document.querySelectorAll('#s3-choices .choice-btn');
+  if (idx === 2) {
+    btns[idx].classList.add('correct');
+    btns.forEach(b => b.disabled = true);
+    showFeedback('s3-fb', '정답! 확대해도 변형되지 않는 것은 벡터 방식의 특징입니다. 다음 구역으로!', true);
+    setTimeout(nextStage, 1800);
+  } else {
+    btns[idx].classList.add('wrong');
+    showFeedback('s3-fb', '틀렸습니다. 비트맵과 벡터의 차이점을 다시 살펴보세요.', false);
+    setTimeout(() => btns[idx].classList.remove('wrong'), 600);
+  }
+}
+
+// ── 스테이지 4 ──
+function buildWaveform() {
+  const wf = document.getElementById('waveform');
+  wf.innerHTML = '';
+  const heights = [20,35,55,45,60,38,48,30,52,42,28,50,40,34,56,44,32,58,36,46];
+  heights.forEach((h, i) => {
+    const bar = document.createElement('div');
+    bar.className = 'wave-bar';
+    bar.style.height = h + 'px';
+    bar.style.animationDelay = (i * 0.08) + 's';
+    wf.appendChild(bar);
+  });
+}
+
+function s4Answer1(idx) {
+  state.totalTries++;
+  const btns = document.querySelectorAll('#s4-choices1 .choice-btn');
+  if (idx === 1) {
+    btns[idx].classList.add('correct');
+    btns.forEach(b => b.disabled = true);
+    showFeedback('s4-fb1', '정답! 표본화 → 양자화 → 부호화 순서입니다. 퍼즐 4-2가 해제됩니다.', true);
+    state.s4p1Done = true;
+    setTimeout(() => {
+      const p2 = document.getElementById('s4-p2');
+      p2.style.opacity = '1'; p2.style.pointerEvents = 'auto';
+    }, 800);
+  } else {
+    btns[idx].classList.add('wrong');
+    showFeedback('s4-fb1', '틀렸습니다. 소리 변환 3단계 순서를 다시 생각해보세요.', false);
+    setTimeout(() => btns[idx].classList.remove('wrong'), 600);
+  }
+}
+
+function s4Check2() {
+  state.totalTries++;
+  const inp = document.getElementById('s4-in2');
+  const val = inp.value.trim().replace(/\s/g, '');
+  if (val === '표본화') {
+    inp.className = 'code-input success';
+    showFeedback('s4-fb2', '정답! 일정 간격으로 크기를 추출하는 과정 = 표본화(Sampling)! 다음 구역으로!', true);
+    setTimeout(nextStage, 1800);
+  } else {
+    inp.className = 'code-input error';
+    showFeedback('s4-fb2', '오답입니다. 3단계 중 첫 번째 단계를 떠올려보세요.', false);
+    setTimeout(() => inp.className = 'code-input', 600);
+  }
+}
+
+// ── 스테이지 5 ──
+function s5Answer1(idx) {
+  state.totalTries++;
+  const btns = document.querySelectorAll('#s5-choices1 .choice-btn');
+  if (idx === 2) {
+    btns[idx].classList.add('correct');
+    btns.forEach(b => b.disabled = true);
+    showFeedback('s5-fb1', '정답! 동영상은 이미지 외에 자막과 소리도 포함하여 크기가 큽니다. 마지막 퍼즐!', true);
+    state.s5p1Done = true;
+    setTimeout(() => {
+      const p2 = document.getElementById('s5-p2');
+      p2.style.opacity = '1'; p2.style.pointerEvents = 'auto';
+    }, 800);
+  } else {
+    btns[idx].classList.add('wrong');
+    showFeedback('s5-fb1', '틀렸습니다. 동영상의 구성 요소를 다시 떠올려보세요.', false);
+    setTimeout(() => btns[idx].classList.remove('wrong'), 600);
+  }
+}
+
+function s5Check2() {
+  state.totalTries++;
+  const inp = document.getElementById('s5-in2');
+  const val = inp.value.trim().toLowerCase();
+  if (val === 'fps') {
+    inp.className = 'code-input success';
+    showFeedback('s5-fb2', '정답! fps (frames per second) — BYTE의 탈출 완료!', true);
+    setTimeout(() => { state.stage = 5; nextStage(); }, 1800);
+  } else {
+    inp.className = 'code-input error';
+    showFeedback('s5-fb2', '오답입니다. frame rate의 줄임말을 영문 소문자로 입력해보세요.', false);
+    setTimeout(() => inp.className = 'code-input', 600);
+  }
+}
+
+// 초기화
+updateHUD();
+</script>
+</body>
+</html>
